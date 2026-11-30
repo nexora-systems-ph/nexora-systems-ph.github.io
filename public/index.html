@@ -813,7 +813,7 @@ const LOGO='<svg viewBox="0 0 62 58" aria-hidden="true" width="40" height="38"><
 setInterval(()=>{let el=document.getElementById('tnAdmin');if(T.view!=='admin'||!T.admin){if(el){el.remove();document.body.classList.remove('tnadon')}return}
   if(!el){el=document.createElement('div');el.id='tnAdmin';el.setAttribute('role','main');document.body.appendChild(el);document.body.classList.add('tnadon')}
   const k=femsTenantKey();if(el.dataset.k===k)return;const keep={};el.querySelectorAll('form input,form select,form textarea').forEach(i=>keep[i.form.id+'|'+i.name]=i.value);
-  el.innerHTML=`<header class="tnadtop"><div class="tnadbrand">${LOGO}<div><b>FEMS</b><span>Administrator</span></div></div><div class="tnadbtns">${aOk()?'<button type="button" class="btn small" data-tnaout>Sign out</button>':''}<button type="button" class="btn small" data-tn="code">Exit to FEMS sign-in</button></div></header><div class="tnadbody">${adminCard()}</div>`;
+  el.innerHTML=`<header class="tnadtop"><div class="tnadbrand">${LOGO}<div><b>FEMS</b><span>Administrator</span></div></div><div class="tnadbtns">${aOk()?'<button type="button" class="btn small" data-tnexp>Export all data</button><button type="button" class="btn small" data-tnaout>Sign out</button>':''}<button type="button" class="btn small" data-tn="code">Exit to FEMS sign-in</button></div></header><div class="tnadbody">${adminCard()}</div>`;
   el.dataset.k=k;el.querySelectorAll('form input,form select,form textarea').forEach(i=>{const v=keep[i.form.id+'|'+i.name];if(v!=null&&T.msg)i.value=v})},300);
 
 /* ----- the cards shown on the login page before a company is chosen ----- */
@@ -5510,4 +5510,51 @@ document.addEventListener('change',e=>{const el=e.target.closest('#view-ls .whau
   let v=el.value;if(k==='dr'){v=v===''?null:Math.max(0,Math.round(+v));hl[+i].m3=vol(v)}hl[+i][k]=v;hl[+i]._by=hl[+i]._by||WHO();hl[+i]._at=new Date().toISOString();clearTimeout(T);T=setTimeout(()=>save(hl),150)});
 const v=document.getElementById('view-ls');if(v)new MutationObserver(()=>place()).observe(v,{childList:true,subtree:false});
 })();</script>
+<script>
+/* Owner-only: export every company's records as one JSON file, for moving FEMS to its own Firebase site */
+(function(){
+  const TEN=['config/accounts','config/archive','config/brand','config/eqno','config/rates','config/roles','config/settings','config/site'];
+  const COLS=['apps/eqm/cats','apps/eqm/equip','apps/eqm/logs','apps/eqm/plans','apps/vm/equip','apps/vm/logs','apps/vm/plans','apps/vm/runs','audit','months','ls/desal/days','ls/gen/days','ls/sync/days','ls/walk/days'];
+  async function run(btn){
+    const db=await window.claude.use('db');const DLx=await window.claude.use('downloads');
+    if(!db||!DLx){alert('Export is not available in this view.');return}
+    const docs={};let n=0;const say=t=>{btn.textContent=t};
+    const col=async p=>{try{const s=await db.collection(p).get();s.docs.forEach(d=>{if(d.exists){docs[p+'/'+d.id]=d.data();n++}})}catch(e){}say('Exporting… '+n)};
+    const one=async p=>{try{const s=await db.doc(p).get();if(s.exists){docs[p]=s.data();n++}}catch(e){}};
+    for(const c of ['co','cfg','req','sup'])await col(c);
+    const codes=new Set(Object.keys(docs).filter(k=>/^(co|req)\//.test(k)).map(k=>k.split('/')[1]));
+    for(const code of codes){const P='t/'+code+'/';
+      for(const d of TEN)await one(P+d);
+      for(const c of COLS)await col(P+c)}
+    const out=JSON.stringify({format:'fems-export-1',at:new Date().toISOString(),codes:[...codes],docs});
+    await DLx.save({filename:'FEMS-export-'+new Date().toISOString().slice(0,10)+'.json',data:out});
+    say('Exported '+n+' records')}
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-tnexp]');if(!b)return;e.preventDefault();if(b.disabled)return;b.disabled=true;
+    run(b).catch(x=>{alert('Export failed: '+(x&&x.message||x))}).finally(()=>{b.disabled=false})});
+})();
+</script>
+<script>(()=>{
+/* FEMS version — bump on every update (also update the project doc "FEMS version history") */
+const V={v:'2.4.0',date:'2026-11-30',log:[
+ ['2.4.0','2026-11-30',['Version number added at the bottom of the menu; click it to see this list']],
+ ['2.3.0','2026-11-24',['Water hauling on the Shift Walkthrough','Administrator page redesigned and tested','Genset Plant header back to the original colour']],
+ ['2.2.0','2026-11-22',['Maintenance timeline (Gantt) with preventive, planned and predicted work','Management report PDF: FEMS and company logos, occupancy, cost analysis and per-guest rates','Maintenance report with date range and real PDF download','Cost rates in Reports']],
+ ['2.1.0','2026-11-22',['Dashboard-style headers on logsheets, Equipment, Vehicles, Maintenance and Reports','Engineer / manager sign-off on Desalination, Genset and Synchro logsheets','Automatic walkthrough start and finish times','Security and Front office access to the Daily Run Log','Records menu; Monthly report moved to Reports']],
+ ['2.0.0','2026-11-14',['Predictive maintenance and maintenance history numbers','Parts, acquisition cost and accumulated maintenance cost','Menus per user level, test users and test mode','Main Dashboard redesign']],
+ ['1.0.0','2026-11-01',['Hotel Resources monitoring, logsheets, Equipment and Vehicle maintenance','FEMS Company Edition (multi-company)']]]};
+window.FEMS_VERSION=V;
+function foot(){const p=document.querySelector('#side .powered');if(!p||p.querySelector('.femsver'))return;p.insertAdjacentHTML('beforeend',`<button type="button" class="femsver" data-femsver title="See what changed in each version">FEMS v${V.v} · ${V.date.replace(/-/g,'.')}</button>`)}
+function dlg(){let d=document.getElementById('femsVerDlg');if(d)d.remove();d=document.createElement('dialog');d.id='femsVerDlg';d.className='femsverdlg';
+  d.innerHTML=`<div class="fvh"><div><b>FEMS v${V.v}</b><small>Facility Engineering Management System · released ${esc(nice(V.date))}</small></div><button type="button" class="fvx" data-fvx>Close</button></div>
+   <div class="fvb">${V.log.map(([v,dt,L],i)=>`<section${i?'':' class="cur"'}><h4>v${v} <small>${esc(nice(dt))}${i?'':' · current'}</small></h4><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>
+   <p class="fvn">Quote the version number when you report a problem or ask for a change.</p>`;
+  document.body.appendChild(d);try{d.showModal()}catch(e){d.setAttribute('open','')}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-femsver]')){dlg();return}if(e.target.closest('[data-fvx]')){const d=document.getElementById('femsVerDlg');if(d){try{d.close()}catch(x){}d.remove()}}});
+foot();new MutationObserver(foot).observe(document.getElementById('side')||document.body,{childList:true,subtree:true});
+})();</script>
+<style>.femsver{display:block;margin-top:8px;background:none;border:0;padding:0;font:600 11px/1.3 var(--f-body,inherit);letter-spacing:.04em;color:#8fb3b5;cursor:pointer;text-align:left}.femsver:hover{color:#fff;text-decoration:underline}
+.femsverdlg{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:84vh;box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--ink,#13282b)}.femsverdlg::backdrop{background:rgba(8,25,28,.55)}
+.fvh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(120deg,#145f68,#0b2a30);color:#fff}.fvh b{font-size:20px;display:block}.fvh small{color:#cfe7e8;font-size:12.5px}
+.fvx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:600 13px/1 var(--f-body,inherit);cursor:pointer}.fvx:hover{background:rgba(255,255,255,.25)}.fvb{padding:6px 20px;max-height:60vh;overflow:auto}.fvb section{padding:12px 0;border-bottom:1px solid var(--line,#e2e8e8)}.fvb h4{margin:0 0 6px;font-size:15px}.fvb h4 small{font-weight:500;color:var(--ink-3,#6b8285)}.fvb section.cur h4{color:var(--accent,#0f6b70)}.fvb ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.fvn{margin:0;padding:12px 20px 16px;font-size:12.5px;color:var(--ink-3,#6b8285)}</style>
 </body></html>
