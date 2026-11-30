@@ -828,7 +828,7 @@ window.femsTenantCard=function(){if(T.state==='in')return null;
     <p class="lgsub">Keep this code. Everyone in ${E(T.sent.name)} enters it on the login page. You can sign in as <b>${E(T.sent.u)}</b> once the FEMS administrator approves the request${T.bill?.trial?`, and your ${E(T.bill.trial)}-day free trial starts then`:''}.</p>
     <button class="btn primary" data-tn="code" style="width:100%;justify-content:center;margin-top:8px">Back to sign in</button></div>`;
   if(T.view==='expired'){const x=T.exp,b=T.bill||BILL0;return `<div class="lgcard"><h2>Subscription ended</h2><p class="lgsub" style="margin-top:8px">${E(x.name)}'s FEMS access ended on ${E(x.exp)}. Renew to continue. Your records are kept.</p>
-    <div class="tnprice"><span>Monthly <b>${peso(b.monthly)}</b></span><span>Yearly <b>${peso(b.yearly)}</b></span></div><p class="lghint" style="margin:8px 0 12px">${E(b.instr)}</p>
+    <div class="tnsales">For the renewal amount, contact our sales team or the FEMS administrator.</div><p class="lghint" style="margin:8px 0 12px">${E(b.instr)}</p>
     <form id="tnPay"><label>Plan<select name="plan"><option>Monthly</option><option>Yearly</option></select></label><label>Payment reference<input name="ref" required maxlength="60" placeholder="e.g. GCash ref 1234 5678 90"></label>
     <label>Amount paid (₱)<input name="amt" inputmode="decimal" required></label>${err()}<button class="btn primary" ${T.busy?'disabled':''}>Send payment reference</button></form>
     <p class="lgfoot"><a href="#" data-tn="code">Use another company code</a></p></div>`}
@@ -838,7 +838,7 @@ window.femsTenantCard=function(){if(T.state==='in')return null;
     <p class="lgfoot">New to FEMS? <a href="#" data-tn="request">Request FEMS for your company</a></p></div>${T.admin?'<button type="button" class="tnadbtn" data-tn="admin">Administrator page</button>':''}`};
 function reqCard(){const b=T.bill||BILL0;return `<div class="lgcard tnwide"><form id="tnReq" autocomplete="off"><h2>Request FEMS for your company</h2>
   <p class="lgsub">The FEMS administrator reviews every request. Once approved${b.trial?`, you get a ${E(b.trial)}-day free trial and`:''} your team can sign in with your company code.</p>
-  <div class="tnprice"><span>Monthly <b>${peso(b.monthly)}</b></span><span>Yearly <b>${peso(b.yearly)}</b> <small>2 months free</small></span></div>
+  <div class="tnsales">Pricing is provided by our sales team. Send your request and we will contact you with a quotation.</div>
   <h4 class="tnh">Company</h4>
   <label>Company / property name<input name="co" required maxlength="60" placeholder="e.g. Sunrise Beach Resort"></label>
   <div class="lgrow2"><label>Company code<input name="code" required maxlength="12" pattern="[A-Za-z0-9]{3,12}" placeholder="e.g. SBR" style="text-transform:uppercase" title="3–12 letters or numbers"></label>
@@ -5535,7 +5535,8 @@ const v=document.getElementById('view-ls');if(v)new MutationObserver(()=>place()
 </script>
 <script>(()=>{
 /* FEMS version — bump on every update (also update the project doc "FEMS version history") */
-const V={v:'2.4.0',date:'2026-11-30',log:[
+const V={v:'2.4.1',date:'2026-11-30',log:[
+ ['2.4.1','2026-11-30',['Prices removed from the request and renewal screens; pricing now comes from the sales team']],
  ['2.4.0','2026-11-30',['Version number added at the bottom of the menu; click it to see this list']],
  ['2.3.0','2026-11-24',['Water hauling on the Shift Walkthrough','Administrator page redesigned and tested','Genset Plant header back to the original colour']],
  ['2.2.0','2026-11-22',['Maintenance timeline (Gantt) with preventive, planned and predicted work','Management report PDF: FEMS and company logos, occupancy, cost analysis and per-guest rates','Maintenance report with date range and real PDF download','Cost rates in Reports']],
@@ -5557,4 +5558,4 @@ foot();new MutationObserver(foot).observe(document.getElementById('side')||docum
 .fvh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(120deg,#145f68,#0b2a30);color:#fff}.fvh b{font-size:20px;display:block}.fvh small{color:#cfe7e8;font-size:12.5px}
 .fvx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 14px;font:600 13px/1 var(--f-body,inherit);cursor:pointer}.fvx:hover{background:rgba(255,255,255,.25)}.fvb{padding:6px 20px;max-height:60vh;overflow:auto}.fvb section{padding:12px 0;border-bottom:1px solid var(--line,#e2e8e8)}.fvb h4{margin:0 0 6px;font-size:15px}.fvb h4 small{font-weight:500;color:var(--ink-3,#6b8285)}.fvb section.cur h4{color:var(--accent,#0f6b70)}.fvb ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
 .fvn{margin:0;padding:12px 20px 16px;font-size:12.5px;color:var(--ink-3,#6b8285)}</style>
-</body></html>
+<style>.tnsales{margin:12px 0 4px;padding:12px 14px;border-radius:10px;background:#e6f2f1;border:1px solid #c5e0dd;color:#174a46;font-size:14px;line-height:1.45}</style></body></html>
