@@ -761,7 +761,7 @@ const addMonths=(b,n)=>{const d=new Date((b||today())+'T12:00:00');d.setMonth(d.
 const left=x=>x?Math.round((new Date(x+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5):null;
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{maximumFractionDigits:0});
-const BILL0={monthly:6500,yearly:65000,trial:30,setup:15000,instr:'Pay by GCash or bank transfer to the FEMS administrator, then enter your payment reference here. Access is extended once the payment is confirmed.'};
+const BILL0={monthly:6500,yearly:65000,trial:0,setup:15000,instr:'Pay by GCash or bank transfer to the FEMS administrator, then enter your payment reference here. Access is extended once the payment is confirmed.'};
 let RAW=null;const raw=async()=>{if(RAW)return RAW;if(!window.claude?.use)return null;try{RAW=await window.claude.use('db')}catch(e){RAW=null}return RAW};
 // the app's database: every path is kept under this company's code
 window.femsTenantDb=async()=>{const db=await raw();if(!db)return db;const code=await TP;const P='t/'+code+'/';
@@ -815,7 +815,7 @@ window.femsTenantCard=function(){if(T.state==='in')return null;
   if(T.view==='admin')return '<div class="lgcard"><p class="muted" style="margin:0;text-align:center">Administrator page is open.</p></div>';
   if(T.view==='request')return reqCard();
   if(T.view==='sent')return `<div class="lgcard"><h2>Request sent</h2><p class="lgsub" style="margin-top:8px">Thank you. Your company code is</p><div class="tncode">${E(T.sent.code)}</div>
-    <p class="lgsub">Keep this code. Everyone in ${E(T.sent.name)} enters it on the login page. You can sign in as <b>${E(T.sent.u)}</b> once the FEMS administrator approves the request${T.bill?.trial?`, and your ${E(T.bill.trial)}-day free trial starts then`:''}.</p>
+    <p class="lgsub">Keep this code. Everyone in ${E(T.sent.name)} enters it on the login page. You can sign in as <b>${E(T.sent.u)}</b> once the FEMS administrator approves the request and your subscription is paid. Our sales team will contact you with a quotation.</p>
     <button class="btn primary" data-tn="code" style="width:100%;justify-content:center;margin-top:8px">Back to sign in</button></div>`;
   if(T.view==='expired'){const x=T.exp,b=T.bill||BILL0;return `<div class="lgcard"><h2>Subscription ended</h2><p class="lgsub" style="margin-top:8px">${E(x.name)}'s FEMS access ended on ${E(x.exp)}. Renew to continue. Your records are kept.</p>
     <div class="tnsales">For the renewal amount, contact our sales team or the FEMS administrator.</div><p class="lghint" style="margin:8px 0 12px">${E(b.instr)}</p>
@@ -827,12 +827,12 @@ window.femsTenantCard=function(){if(T.state==='in')return null;
     <button class="btn primary" ${T.busy?'disabled':''}>${T.busy?'Checking…':'Continue'}</button></form>
     <p class="lgfoot">New to FEMS? <a href="#" data-tn="request">Request FEMS for your company</a></p></div>${T.admin?'<button type="button" class="tnadbtn" data-tn="admin">Administrator page</button>':''}`};
 function reqCard(){const b=T.bill||BILL0;return `<div class="lgcard tnwide"><form id="tnReq" autocomplete="off"><h2>Request FEMS for your company</h2>
-  <p class="lgsub">The FEMS administrator reviews every request. Once approved${b.trial?`, you get a ${E(b.trial)}-day free trial and`:''} your team can sign in with your company code.</p>
+  <p class="lgsub">The FEMS administrator reviews every request. A paid subscription is required to use FEMS. Once your request is approved and the subscription is paid, your team can sign in with your company code.</p>
   <div class="tnsales">Pricing is provided by our sales team. Send your request and we will contact you with a quotation.</div>
   <h4 class="tnh">Company</h4>
   <label>Company / property name<input name="co" required maxlength="60" placeholder="e.g. Sunrise Beach Resort"></label>
   <div class="lgrow2"><label>Company code<input name="code" required maxlength="12" pattern="[A-Za-z0-9]{3,12}" placeholder="e.g. SBR" style="text-transform:uppercase" title="3–12 letters or numbers"></label>
-  <label>Plan after the trial<select name="plan"><option>Monthly</option><option>Yearly</option></select></label></div>
+  <label>Subscription plan<select name="plan"><option>Monthly</option><option>Yearly</option></select></label></div>
   <label>Location<input name="site" maxlength="100" placeholder="Town, province"></label>
   <h4 class="tnh">Owner account</h4>
   <label>Your full name<input name="n" required maxlength="60"></label>
@@ -862,8 +862,8 @@ async function loadAdmin(){const db=await raw();if(!db||!T.admin)return;const L=
 const ASK='fems-adm-ok';const aOk=()=>{try{return sessionStorage.getItem(ASK)==='1'}catch(e){return false}};
 async function adminCfg(){const db=await raw();try{const s=await db.doc('cfg/admin').get();return s.exists?J(s.data()):null}catch(e){return null}}
 function loginCard(){const set=!T.acfg;return `<div class="tnadmin tnloginwrap"><div class="tnloginfo"><h2>FEMS Administrator</h2><p>This page is where you run FEMS as a service for hotels and resorts.</p>
-   <ul><li><b>Approve new companies</b> that request FEMS, and start their free trial.</li><li><b>Manage subscriptions</b>: record payments, extend by a month or a year, suspend or reactivate.</li>
-   <li><b>See each company at a glance</b>: owner and contacts, users, setup, equipment, activity and last sign-in.</li><li><b>Answer Nex Support requests</b> from each company.</li><li><b>Set prices</b>, the free trial and the email for alerts.</li></ul>
+   <ul><li><b>Approve new companies</b> that request FEMS, once their subscription is paid.</li><li><b>Manage subscriptions</b>: record payments, extend by a month or a year, suspend or reactivate.</li>
+   <li><b>See each company at a glance</b>: owner and contacts, users, setup, equipment, activity and last sign-in.</li><li><b>Answer Nex Support requests</b> from each company.</li><li><b>Set prices</b> and the email for alerts.</li></ul>
    <div class="tnsec"><b>Security</b><p>Only your Claude account (the page owner) can open this page, and it also needs this administrator password. Approvals and prices can only be saved from your account. After 5 wrong tries the sign-in locks for 5 minutes. Each browser tab signs in separately.</p></div></div>
   <form id="tnALog" class="tnalog" autocomplete="off"><h2>${set?'Create the administrator login':'Administrator sign-in'}</h2>
   <p class="lgsub">${set?'Choose the username and password for this page. You will need them every time you open it.':'Enter the administrator username and password.'}</p>
@@ -901,7 +901,7 @@ function adminCard(){if(!T.admin)return '<div class="tnadmin"><p>Only the FEMS a
        ${kv('Rooms',st.caps?.rooms??'—')}${kv('Equipment / vehicles',`${r.eq??'—'} / ${r.vm??'—'}`)}${kv('Days logged this month',r.days??0)}
        ${kv('Last sign-in',r.last?`${E(ago(r.last.at))} · ${E(r.last.n||r.last.u||'')}`:'never')}${kv('Sign-ins (30 days)',r.ins30??0)}${kv('Gensets / sources',st.gens?`${Object.values(st.gens).filter(x=>x&&!x.off).length} gensets${Object.keys(st.psrc||{}).length?` · ${Object.values(st.psrc).filter(x=>x&&!x.off).map(x=>E(x.name)).join(', ')}`:''}`:'—')}</div>
        ${pays(r)}${supBlock(r.code)}
-       <div class="tnact">${s==='pending'?btn('approve',r.code,'Approve · start trial','primary')+btn('approvepaid',r.code,'Approve · paid')+btn('reject',r.code,'Reject'):''}
+       <div class="tnact">${s==='pending'?btn('approvepaid',r.code,'Approve · paid','primary')+btn('reject',r.code,'Reject'):''}
          ${['trial','active','expired'].includes(s)?btn('m1',r.code,'+1 month paid','primary')+btn('y1',r.code,'+1 year paid')+btn('suspend',r.code,'Suspend'):''}
          ${s==='suspended'||s==='rejected'?btn('activate',r.code,'Reactivate'):''}</div></div>`:''}</div>`};
   const overview=`<div class="tnov"><div class="tnpanel"><h3>Needs your attention</h3>${[
@@ -918,12 +918,12 @@ function adminCard(){if(!T.admin)return '<div class="tnadmin"><p>Only the FEMS a
   const chip=(i,l,v,go,tone)=>`<button type="button" class="dchip tnchip ${tone||''}" ${go?`data-tntab="${go}"`:''}>${sv(i)}<div><span>${l}</span><b>${v}</b></div></button>`;
   return `<div class="tnadmin tnwrap"><nav class="tnside" aria-label="Administrator sections">${nav}</nav><div class="tnmain">
    <section class="dhero tnhero"><div class="dhl"><small>${E(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}${T.loadedAt?` · updated ${E(T.loadedAt.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}))}`:''}</small><h2>Companies &amp; subscriptions</h2><p>Approve companies, manage subscriptions, support and prices.</p><div class="dqas"><button type="button" class="dqa" data-tnref>${sv('inc')}<span>Refresh</span></button></div></div>
-    <div class="dchips tnchips">${chip('co','Companies',L.length,'all')}${chip('wait','Waiting for approval',cnt('pending'),'req',cnt('pending')?'k-m':'')}${chip('trial','On free trial',cnt('trial'),'all')}${chip('pay','Paying',cnt('active'),'all',cnt('active')?'k-g':'')}${chip('exp','Expired / suspended',cnt('expired')+cnt('suspended'),'all',cnt('expired')+cnt('suspended')?'k-c':'')}${chip('users','Users, all companies',users,'all')}${chip('inc','Monthly income (est.)',peso(mrr),'price')}${chip('sup','Open support requests',openSup.length,'ov',openSup.length?'k-m':'')}</div></section>
+    <div class="dchips tnchips">${chip('co','Companies',L.length,'all')}${chip('wait','Waiting for approval',cnt('pending'),'req',cnt('pending')?'k-m':'')}${cnt('trial')?chip('trial','Still on old free trial',cnt('trial'),'all','k-m'):''}${chip('pay','Paying',cnt('active'),'all',cnt('active')?'k-g':'')}${chip('exp','Expired / suspended',cnt('expired')+cnt('suspended'),'all',cnt('expired')+cnt('suspended')?'k-c':'')}${chip('users','Users, all companies',users,'all')}${chip('inc','Monthly income (est.)',peso(mrr),'price')}${chip('sup','Open support requests',openSup.length,'ov',openSup.length?'k-m':'')}</div></section>
    ${tab==='ov'?overview:tab==='price'?`${!L.some(x=>x.code==='DCORON')||T.imp?`<div class="tnpanel" style="margin-bottom:14px"><h3>Discovery Coron test company</h3><p class="muted" style="margin:0;font-size:13px">Loads a copy of Discovery Coron's records (equipment, vehicles, logsheets, daily logs) as company code DCORON, for testing.</p>
      ${T.imp?`<p style="margin:8px 0 0">${E(T.imp)}</p>`:'<div class="tnact" style="margin-top:8px"><button type="button" class="btn small primary" data-tnimp>Load test company</button></div>'}</div>`:''}
    <div class="tnpanel" style="margin-bottom:14px"><h3>Email alerts</h3><form id="tnNote" class="tnbill"><label class="tnfull">Send alerts for new requests, payments and Nex Support to<input name="email" type="email" value="${E(T.notify?.email||'')}" placeholder="you@example.com"></label><p class="muted tnfull" style="margin:0;font-size:12.5px">FEMS checks every hour. Leave it blank to stop the emails.</p><button class="btn">Save email</button></form></div>
    <div class="tnpanel"><h3>Prices</h3><form id="tnBill" class="tnbill"><label>Monthly price (₱)<input name="monthly" inputmode="decimal" value="${E(b.monthly)}"></label><label>Yearly price (₱)<input name="yearly" inputmode="decimal" value="${E(b.yearly)}"></label>
-     <label>Free trial on approval (days)<input name="trial" inputmode="numeric" value="${E(b.trial)}"></label><label>One-time setup fee (₱, optional)<input name="setup" inputmode="decimal" value="${E(b.setup||0)}"></label>
+     <label>One-time setup fee (₱, optional)<input name="setup" inputmode="decimal" value="${E(b.setup||0)}"></label>
      <label class="tnfull">Payment instructions shown to companies<textarea name="instr" rows="3">${E(b.instr)}</textarea></label>${err()}<button class="btn primary">Save prices</button></form></div>`
    :(()=>{const rows=tab==='req'?L.filter(r=>stOf(r)==='pending'):L.filter(r=>stOf(r)!=='pending');if(tab==='req'&&rows.length&&!rows.some(r=>r.code===T.openCo))T.openCo=rows[0].code;
      return rows.length?`<div class="tnlist">${rows.map(company).join('')}</div>`:`<p class="muted" style="margin:14px 0">${tab==='req'?'No requests waiting.':'No companies yet.'}</p>`})()}
@@ -936,7 +936,7 @@ async function adminAct(a,code){const db=await raw();if(!db||!T.admin||!aOk())re
   if(a==='m1')patch={status:'active',plan:'Monthly',exp:addMonths(base,1)};
   if(a==='y1')patch={status:'active',plan:'Yearly',exp:addMonths(base,12)};
   if(a==='suspend')patch={status:'suspended',at:now};
-  if(a==='activate')patch={status:'active',exp:c.exp&&left(c.exp)>=0?c.exp:addDays(today(),7),plan:c.plan||'Trial'};
+  if(a==='activate')patch={status:'active',exp:c.exp&&left(c.exp)>=0?c.exp:addDays(today(),7),plan:c.plan&&c.plan!=='Trial'?c.plan:'Monthly'};
   if(!patch)return;T.busy=true;T.msg='';
   try{await db.doc('co/'+code).set({...c,...patch,name:patch.name||c.name||q.name||code,by:'admin',upd:now});
     if((a==='m1'||a==='y1')&&q.pay){const last=Object.entries(q.pay).sort((x,y)=>String(y[1].at).localeCompare(String(x[1].at))).find(([,p])=>!p.ok);if(last)try{await db.doc('req/'+code).update({pay:{[last[0]]:{ok:true}}})}catch(e){}}
@@ -975,7 +975,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.closest||!f.
     T.busy=true;try{const db=await raw(),salt=newSalt(),hash=await pwHash(pw,salt),v={u,salt,hash,it:150000,at:new Date().toISOString()};await db.doc('cfg/admin').set(v);T.acfg=v;try{sessionStorage.setItem(ASK,'1')}catch(x){}T.aseen=(T.aseen||0)+1}catch(x){T.msg='Could not save: '+(x?.message||x)}T.busy=false;return}
   if(f.id==='tnNote'){e.preventDefault();if(!aOk())return;const db=await raw(),em=f.email.value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em)){T.msg='Enter a valid email.';return}try{await db.doc('cfg/notify').set({email:em||null,at:new Date().toISOString()});T.notify={email:em};T.msg='';T.info=em?'Alerts will go to '+em+'.':'Email alerts turned off.'}catch(x){T.msg='Could not save: '+(x?.message||x)}return}
   if(f.id==='tnBill'){e.preventDefault();if(!aOk())return;const db=await raw();const n=k=>{const x=parseFloat(String(f[k].value).replace(/,/g,''));return isFinite(x)&&x>=0?x:0};
-    const v={monthly:n('monthly'),yearly:n('yearly'),trial:Math.round(n('trial')),setup:n('setup'),instr:f.instr.value.trim().slice(0,500)};
+    const v={monthly:n('monthly'),yearly:n('yearly'),trial:0,setup:n('setup'),instr:f.instr.value.trim().slice(0,500)};
     try{await db.doc('cfg/billing').set(v);T.bill=v;T.msg='';T.info='Prices saved.'}catch(x){T.msg='Could not save: '+(x?.message||x)}return}
   if(f.id==='tnPay'){e.preventDefault();const db=await raw();const x=T.exp,amt=parseFloat(String(f.amt.value).replace(/,/g,''));if(!isFinite(amt)||amt<=0){T.msg='Enter the amount paid.';return}
     T.busy=true;const id='p'+Date.now().toString(36),p={pay:{[id]:{at:new Date().toISOString(),ref:f.ref.value.trim().slice(0,60),amt,plan:f.plan.value}}};
@@ -5525,7 +5525,8 @@ const v=document.getElementById('view-ls');if(v)new MutationObserver(()=>place()
 </script>
 <script>(()=>{
 /* FEMS version — bump on every update (also update the project doc "FEMS version history") */
-const V={v:'2.4.1',date:'2026-11-30',log:[
+const V={v:'2.5.0',date:'2026-11-30',log:[
+ ['2.5.0','2026-11-30',['Free trial removed: a paid subscription is required to use FEMS','Administrator approves new companies as paid only']],
  ['2.4.1','2026-11-30',['Prices removed from the request and renewal screens; pricing now comes from the sales team']],
  ['2.4.0','2026-11-30',['Version number added at the bottom of the menu; click it to see this list']],
  ['2.3.0','2026-11-24',['Water hauling on the Shift Walkthrough','Administrator page redesigned and tested','Genset Plant header back to the original colour']],
