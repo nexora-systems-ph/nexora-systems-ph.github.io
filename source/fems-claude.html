@@ -808,7 +808,7 @@ setInterval(()=>{let el=document.getElementById('tnAdmin');if(T.view!=='admin'||
 
 /* ----- the cards shown on the login page before a company is chosen ----- */
 window.femsTenantKey=()=>(aOk()?'A':'')+(T.acfg===undefined?'u':T.acfg?'c':'n')+(T.aseen||0)+T.state+T.view+T.msg+T.info+(T.busy?'b':'')+(T.admin?'a':'')+T.adminTab+(T.list?JSON.stringify(T.list).length:0)+(T.sup?JSON.stringify(T.sup).length:0)+(T.notify?JSON.stringify(T.notify).length:0)+(T.imp||'')+(T.openCo||'')+(T.ck||0)+(T.rsure||0)+(T.bill?JSON.stringify(T.bill).length:0);
-window.femsTenantCompany=()=>{if(!T.code)return null;const c=T.co||{},d=left(c.exp);return {code:T.code,name:T.name,plan:c.plan==='Trial'?`Free trial · ${d} day${d===1?'':'s'} left`:c.exp&&d!=null&&d<=14?`Renews by ${c.exp} · ${d} days left`:''}};
+window.femsTenantCompany=()=>{if(!T.code)return null;const c=T.co||{},d=left(c.exp);return {code:T.code,name:T.name,test:!!c.test,plan:c.plan==='Trial'?`Free trial · ${d} day${d===1?'':'s'} left`:c.exp&&d!=null&&d<=14?`Renews by ${c.exp} · ${d} days left`:''}};
 const err=()=>`<p class="lgerr" role="alert">${E(T.msg)}</p>${T.info?`<p class="tninfo" role="status">${E(T.info)}</p>`:''}`;
 window.femsTenantCard=function(){if(T.state==='in')return null;
   if(T.state==='boot')return '<div class="lgcard"><p class="muted" style="margin:6px 0;text-align:center">Loading…</p></div>';
@@ -919,8 +919,7 @@ function adminCard(){if(!T.admin)return '<div class="tnadmin"><p>Only the FEMS a
   return `<div class="tnadmin tnwrap"><nav class="tnside" aria-label="Administrator sections">${nav}</nav><div class="tnmain">
    <section class="dhero tnhero"><div class="dhl"><small>${E(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}${T.loadedAt?` · updated ${E(T.loadedAt.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}))}`:''}</small><h2>Companies &amp; subscriptions</h2><p>Approve companies, manage subscriptions, support and prices.</p><div class="dqas"><button type="button" class="dqa" data-tnref>${sv('inc')}<span>Refresh</span></button></div></div>
     <div class="dchips tnchips">${chip('co','Companies',L.length,'all')}${chip('wait','Waiting for approval',cnt('pending'),'req',cnt('pending')?'k-m':'')}${cnt('trial')?chip('trial','Still on old free trial',cnt('trial'),'all','k-m'):''}${chip('pay','Paying',cnt('active'),'all',cnt('active')?'k-g':'')}${chip('exp','Expired / suspended',cnt('expired')+cnt('suspended'),'all',cnt('expired')+cnt('suspended')?'k-c':'')}${chip('users','Users, all companies',users,'all')}${chip('inc','Monthly income (est.)',peso(mrr),'price')}${chip('sup','Open support requests',openSup.length,'ov',openSup.length?'k-m':'')}</div></section>
-   ${tab==='ov'?overview:tab==='price'?`${!L.some(x=>x.code==='DCORON')||T.imp?`<div class="tnpanel" style="margin-bottom:14px"><h3>Discovery Coron test company</h3><p class="muted" style="margin:0;font-size:13px">Loads a copy of Discovery Coron's records (equipment, vehicles, logsheets, daily logs) as company code DCORON, for testing.</p>
-     ${T.imp?`<p style="margin:8px 0 0">${E(T.imp)}</p>`:'<div class="tnact" style="margin-top:8px"><button type="button" class="btn small primary" data-tnimp>Load test company</button></div>'}</div>`:''}
+   ${tab==='ov'?overview:tab==='price'?`
    <div class="tnpanel" style="margin-bottom:14px"><h3>Email alerts</h3><form id="tnNote" class="tnbill"><label class="tnfull">Send alerts for new requests, payments and Nex Support to<input name="email" type="email" value="${E(T.notify?.email||'')}" placeholder="you@example.com"></label><p class="muted tnfull" style="margin:0;font-size:12.5px">FEMS checks every hour. Leave it blank to stop the emails.</p><button class="btn">Save email</button></form></div>
    <div class="tnpanel"><h3>Prices</h3><form id="tnBill" class="tnbill"><label>Monthly price (₱)<input name="monthly" inputmode="decimal" value="${E(b.monthly)}"></label><label>Yearly price (₱)<input name="yearly" inputmode="decimal" value="${E(b.yearly)}"></label>
      <label>One-time setup fee (₱, optional)<input name="setup" inputmode="decimal" value="${E(b.setup||0)}"></label>
@@ -945,7 +944,7 @@ async function adminAct(a,code){const db=await raw();if(!db||!T.admin||!aOk())re
 
 // load the Discovery Coron test copy published next to this page
 async function importTest(){const db=await raw();if(!db||T.imp)return;T.imp='Downloading the test data…';
-  try{const res=await fetch('dcoron.json');if(!res.ok)throw new Error('the test data file is missing ('+res.status+')');const B=await res.json(),P=Object.entries(B.docs||{}),code=B.code;
+  try{throw new Error('the test data file was removed');const res=await fetch('dcoron.json');if(!res.ok)throw new Error('the test data file is missing ('+res.status+')');const B=await res.json(),P=Object.entries(B.docs||{}),code=B.code;
     let n=0,fail=0;for(let i=0;i<P.length;i+=8){await Promise.all(P.slice(i,i+8).map(async([p,d])=>{try{await db.doc(`t/${code}/${p}`).set(d)}catch(x){fail++}n++}));T.imp=`Copying records… ${n} of ${P.length}`}
     await db.doc('req/'+code).set({code,name:B.name,site:B.site||'',owner:{n:'(create on first sign-in)',u:''},email:'',phone:'',plan:'Yearly',at:new Date().toISOString(),notified:true,test:true});
     await db.doc('co/'+code).set({name:B.name,status:'active',plan:'Trial',exp:'2027-12-31',approvedAt:new Date().toISOString(),by:'admin',test:true});
@@ -957,7 +956,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-tn],
   if(t.dataset.tnco){T.openCo=T.openCo===t.dataset.tnco?null:t.dataset.tnco;T.ck=(T.ck||0)+1;return}
   if(t.dataset.tnjump){T.adminTab=t.dataset.tnjump;if(t.dataset.co)T.openCo=t.dataset.co;T.ck=(T.ck||0)+1;return}
   if('tnreset' in t.dataset){if(!T.rsure){T.rsure=1;T.ck=(T.ck||0)+1;return}const db=await raw();try{await db.doc('cfg/admin').delete()}catch(x){}T.acfg=null;T.rsure=0;T.msg='';T.info='Create a new administrator login.';T.ck=(T.ck||0)+1;return}
-  if('tnimp' in t.dataset){if(aOk())importTest();return}
+  if('tnimp' in t.dataset)return;
   if('tnaout' in t.dataset){try{sessionStorage.removeItem(ASK)}catch(x){}T.msg='';T.info='';T.aseen=(T.aseen||0)+1;return}
   if('tnref' in t.dataset){T.list=null;loadAdmin();return}
   if(t.dataset.tntab){T.adminTab=t.dataset.tntab;T.msg='';T.info='';return}
@@ -4950,7 +4949,7 @@ function draw(){if(!POP)return;const a=OP?ACCTS[OP.u]||{}:{},n=curName(),T=tests
    ${window.femsMenuSimple&&femsMenuSimple()?`<label class="mpmenu"><input type="checkbox" data-mp="menu" ${femsMenuIsFull()?'checked':''}> Show the full menu <small>(normally only the pages for your role are shown)</small></label>`:''}
    ${canTest()?`<div class="mptest"><div class="mpth"><b>Test mode · switch user</b><small>no password needed · only test users</small></div>
      ${T.length?`<input class="mpq" placeholder="Find a test user or role…" aria-label="Find a test user"><div class="mplist">${T.map(([u,x])=>`<button class="mpu ${OP&&OP.u===u?'on':''}" data-mpu="${esc(u)}" data-q="${esc((x.n+' '+(x.t||'')+' '+ROLES[x.role]).toLowerCase())}"><span class="mpav s" style="background:${col(u)}">${esc(initials(x.n))}</span><span><b>${esc(x.n)}</b><small>${esc(x.t||'')} · ${esc(ROLES[x.role]||x.role)}</small></span></button>`).join('')}</div>`:'<p class="muted" style="margin:6px 0">No test users yet.</p>'}
-     ${ISOWNER||(OP&&OP.role==='owner'&&!(ACCTS[OP.u]||{}).test)?`<div class="mpbtns">${T.length?`<button class="linkbtn" data-mp="mk">Add any missing test users</button><button class="linkbtn" style="color:var(--crit)" data-mp="rm">Remove all test users</button>`:`<button class="btn small primary" data-mp="mk">Create ${TEST.length} test users</button>`}</div><small class="muted">Test users can also sign in normally with password <code>${TPW}</code>. Remove them before real use.</small><div class="mpbtns" style="margin-top:8px"><button class="btn small" data-mp="demo" title="Copies the pattern of recent records into every missing day up to today, marked as demo. Existing entries are never changed.">Fill demo data up to today</button></div>`:''}</div>`:''}`;
+     ${ISOWNER||(OP&&OP.role==='owner'&&!(ACCTS[OP.u]||{}).test)?`<div class="mpbtns">${T.length?`<button class="linkbtn" data-mp="mk">Add any missing test users</button><button class="linkbtn" style="color:var(--crit)" data-mp="rm">Remove all test users</button>`:`<button class="btn small primary" data-mp="mk">Create ${TEST.length} test users</button>`}</div><small class="muted">Test users can also sign in normally with password <code>${TPW}</code>. Remove them before real use.</small>${window.femsDemoOk&&femsDemoOk()?`<div class="mpbtns" style="margin-top:8px"><button class="btn small" data-mp="demo" title="Copies the pattern of recent records into every missing day up to today, marked as demo. Existing entries are never changed.">Fill demo data up to today</button></div>`:""}`:''}</div>`:''}`;
   const q=POP.querySelector('.mpq');if(q){q.oninput=()=>{const v=q.value.trim().toLowerCase();POP.querySelectorAll('.mpu').forEach(b=>b.hidden=!!v&&!b.dataset.q.includes(v))}}}
 function openPop(){if(POP){closePop();return}POP=document.createElement('div');POP.className='mepop';POP.setAttribute('role','dialog');POP.setAttribute('aria-label','Account');document.querySelector('.mehead').appendChild(POP);draw();document.getElementById('meChip').setAttribute('aria-expanded','true')}
 function closePop(){if(POP){POP.remove();POP=null}const b=document.getElementById('meChip');if(b)b.setAttribute('aria-expanded','false')}
@@ -5455,7 +5454,8 @@ async function fillMaint(stop,say){let n=0;for(const app of ['eqm','vm']){let L=
     for(let w=addDay(last,3);w<=stop;w=addDay(w,7)){const k=app==='eqm'?3:2;for(let i=0;i<k;i++){const t=T[Math.floor(Math.random()*T.length)],d=addDay(w,Math.floor(rnd(0,6)));if(d>stop)continue;
       const id='demo-'+Math.random().toString(36).slice(2,12),rec={...t,d,start:d,end:d,at:d+'T08:00:00.000Z',no:++no,demo:true,files:[]};delete rec.id;delete rec.editedAt;delete rec.editedBy;
       say(`Maintenance update ${d}`);await DB.doc(`apps/${app}/logs/${id}`).set(rec);n++}}}return n}
-window.femsDemoFill=async(btn)=>{if(!DB||!PLATWRITE){toast('Not available here.');return}
+const demoOk=()=>{try{const c=window.femsTenantCompany&&femsTenantCompany();return !!(c&&c.test)}catch(e){return false}};window.femsDemoOk=demoOk;
+window.femsDemoFill=async(btn)=>{if(!DB||!PLATWRITE||!demoOk()){toast('Demo data can only be added to a test company.');return}
   const old=btn.textContent,say=t=>{btn.textContent=t};btn.disabled=true;const stop=today();
   try{const a=await fillDays(stop,say),b=await fillLs(stop,say),c=await fillRuns(stop,say),d=await fillMaint(stop,say);
     toast(`Demo data added: ${a} daily logs, ${b} logsheets, ${c} run-log days, ${d} maintenance updates`);setTimeout(()=>location.reload(),1500)}
@@ -5525,7 +5525,8 @@ const v=document.getElementById('view-ls');if(v)new MutationObserver(()=>place()
 </script>
 <script>(()=>{
 /* FEMS version — bump on every update (also update the project doc "FEMS version history") */
-const V={v:'2.5.0',date:'2026-11-30',log:[
+const V={v:'2.5.1',date:'2026-12-03',log:[
+ ['2.5.1','2026-12-03',['Security fixes: each company can only see its own status and sign-up record; only owners read support messages','Real Discovery Coron test file removed from the app','Demo-data tool works only in test companies']],
  ['2.5.0','2026-11-30',['Free trial removed: a paid subscription is required to use FEMS','Administrator approves new companies as paid only']],
  ['2.4.1','2026-11-30',['Prices removed from the request and renewal screens; pricing now comes from the sales team']],
  ['2.4.0','2026-11-30',['Version number added at the bottom of the menu; click it to see this list']],

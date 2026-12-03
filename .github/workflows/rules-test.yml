@@ -15,8 +15,5 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: cd tests && npm install --no-audit --no-fund
-      - name: Old rules (for comparison, failures expected)
-        if: hashFiles('tests/old.rules') != ''
-        run: cd tests && REPORT_ONLY=1 RULES=old.rules npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-fems "node rules.test.mjs"
       - name: New rules
         run: cd tests && RULES=../firestore.rules npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-fems "node rules.test.mjs"
