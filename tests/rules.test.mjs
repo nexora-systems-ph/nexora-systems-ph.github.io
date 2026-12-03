@@ -1,7 +1,7 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {doc,getDoc,setDoc,updateDoc,collection,getDocs} from 'firebase/firestore';
 import fs from 'fs';
-const RULES=process.env.RULES;
+const RULES=process.env.RULES||'../firestore.rules';
 const env=await initializeTestEnvironment({projectId:'demo-fems',firestore:{rules:fs.readFileSync(RULES,'utf8'),host:'127.0.0.1',port:8080}});
 await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await setDoc(doc(d,'members/vDC'),{level:'view',codes:['DCORON']});
