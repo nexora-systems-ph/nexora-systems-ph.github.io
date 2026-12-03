@@ -39,4 +39,4 @@ const T=[
  ['stranger makes himself member','stranger',d=>setDoc(doc(d,'members/s'),{level:'edit',codes:['*']}),false],
 ];
 let bad=0;for(const [n,w,f,ok] of T){let r;try{await f(ctx[w]);r=true}catch(e){r=false}const pass=r===ok;if(!pass)bad++;console.log((pass?'PASS':'FAIL')+'  '+n+'  -> '+(r?'allowed':'denied'))}
-console.log(bad?bad+' unexpected':'all as expected');await env.cleanup();if(badconsole.log(bad?bad+' unexpected':'all as expected');await env.cleanup();console.log(bad?bad+' unexpected':'all as expected');await env.cleanup();!process.env.REPORT_ONLY)process.exit(1);
+console.log(bad?bad+' unexpected':'all as expected');await env.cleanup();if(bad&&!process.env.REPORT_ONLY)process.exit(1);
