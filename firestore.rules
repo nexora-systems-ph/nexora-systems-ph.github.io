@@ -14,12 +14,20 @@ service cloud.firestore {
     function canWrite(code) { return isOwner() || (isMember() && hasCode(code) && get(memberDoc()).data.level == 'edit'); }
 
     // companies and administrator settings
-    match /co/{id} { allow read: if signedIn(); allow write: if isOwner(); }
+    // a company's status: only owners and people given that company code
+    match /co/{id} { allow read: if canRead(id); allow write: if isOwner(); }
     match /cfg/{id} { allow read: if isOwner() || (id == 'billing' && signedIn()); allow write: if isOwner(); }
-    // sign-up requests, support messages, error reports
-    match /req/{code} { allow read, create, update: if signedIn(); allow delete: if isOwner(); }
-    match /sup/{id} { allow create: if signedIn(); allow read, update, delete: if isOwner(); }
-    match /diag/{id} { allow create: if signedIn(); allow read, delete: if isOwner(); }
+    // sign-up requests: only owners and that company's own people can read them;
+    // a company may only add a payment reference, everything else is changed by owners
+    match /req/{code} {
+      allow read: if canRead(code);
+      allow create: if isOwner() || (canWrite(code) && request.resource.data.code == code);
+      allow update: if isOwner() || (canWrite(code) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pay']));
+      allow delete: if isOwner();
+    }
+    // support messages and error reports: written by people who have access, read only by owners
+    match /sup/{id} { allow create: if isOwner() || isMember(); allow read, update, delete: if isOwner(); }
+    match /diag/{id} { allow create: if isOwner() || isMember(); allow read, delete: if isOwner(); }
     // each company's records
     match /t/{code}/{rest=**} { allow read: if canRead(code); allow write: if canWrite(code); }
     // each person's own preferences
